@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ainoa's Math Space</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Google Fonts: Poppins para un look fresco y juvenil -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Iconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Configuración de MathJax para renderizar LaTeX -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Animaciones suaves */
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .bounce-short { animation: bounce 0.5s; }
+        @keyframes bounce { 
+            0%, 100% { transform: scale(1); } 
+            50% { transform: scale(1.05); } 
+        }
+
+        /* Estilo para fracciones en HTML (ya casi no se usa, pero lo dejo por si acaso) */
+        .fraction { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.2em; }
+        .fraction > span { display: block; padding: 0.1em; }
+        .fraction span.numerator { border-bottom: 2px solid currentColor; }
+        .fraction span.denominator { display: block; }
+        
+        /* Ocultar scrollbar pero permitir scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- CANVAS CONFETTI (Para las celebraciones) -->
+    <canvas id="confetti-canvas" class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- HEADER / NAV -->
+    <nav class="w-full p-4 flex justify-between items-center text-white bg-white/10 backdrop-blur-md sticky top-0 z-40">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+            <i data-lucide="sparkles" class="w-6 h-6 text-yellow-300"></i>
+            <h1 class="text-xl font-bold tracking-wide">Math Space</h1>
+        </div>
+        <div class="flex gap-4 text-sm font-semibold">
+            <div class="bg-white/20 px-3 py-1 rounded-full flex items-center gap-1">
+                <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                <span id="streak-display">Racha: 0</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <main class="container mx-auto px-4 py-6 max-w-2xl min-h-[85vh] flex flex-col justify-center">
+
+        <!-- VIEW: MENU PRINCIPAL -->
+        <div id="view-menu" class="fade-in space-y-6 text-center">
+            <div class="bg-white rounded-3xl p-8 shadow-2xl shadow-indigo-500/30 transform transition hover:scale-[1.01]">
+                <h2 class="text-3xl font-bold text-indigo-600 mb-2">¡Hola, Ainoa! 👋</h2>
+                <p class="text-gray-500 mb-8 text-lg">¿Qué vamos a dominar hoy?</p>
+                
+                <div class="grid gap-4 md:grid-cols-1">
+                    <button onclick="startGame('potencias')" class="group relative bg-gradient-to-r from-blue-400 to-blue-600 text-white p-5 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 text-left flex items-center justify-between overflow-hidden">
+                        <div class="z-10">
+                            <h3 class="text-xl font-bold">Potencias</h3>
+                            <p class="text-blue-100 text-sm opacity-90">Exponentes negativos y propiedades</p>
+                        </div>
+                        <i data-lucide="zap" class="w-10 h-10 text-white/30 group-hover:scale-125 transition-transform z-10"></i>
+                        <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-500"></div>
+                    </button>
+
+                    <button onclick="startGame('cientifica')" class="group relative bg-gradient-to-r from-purple-400 to-purple-600 text-white p-5 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 text-left flex items-center justify-between overflow-hidden">
+                        <div class="z-10">
+                            <h3 class="text-xl font-bold">Notación Científica</h3>
+                            <p class="text-purple-100 text-sm opacity-90">Mueve la coma y ajusta el exponente</p>
+                        </div>
+                        <i data-lucide="microscope" class="w-10 h-10 text-white/30 group-hover:scale-125 transition-transform z-10"></i>
+                        <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-500"></div>
+                    </button>
+
+                    <button onclick="startGame('raices')" class="group relative bg-gradient-to-r from-pink-400 to-pink-600 text-white p-5 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 text-left flex items-center justify-between overflow-hidden">
+                        <div class="z-10">
+                            <h3 class="text-xl font-bold">Raíces</h3>
+                            <p class="text-pink-100 text-sm opacity-90">Simplificación y potencias fraccionarias</p>
+                        </div>
+                        <i data-lucide="flower-2" class="w-10 h-10 text-white/30 group-hover:scale-125 transition-transform z-10"></i>
+                        <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-500"></div>
+                    </button>
+                </div>
+            </div>
+            <p class="text-white/70 text-sm">Recuerda: El error es parte del aprendizaje ✨</p>
+        </div>
+
+        <!-- VIEW: JUEGO GENÉRICO (Preguntas tipo Test) -->
+        <div id="view-game" class="hidden fade-in relative">
+            <button onclick="goHome()" class="absolute -top-10 left-0 text-white/80 hover:text-white flex items-center gap-1 text-sm font-medium">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver
+            </button>
+            
+            <div class="bg-white rounded-3xl p-6 md:p-10 shadow-2xl text-center relative overflow-hidden">
+                <!-- Barra de progreso visual -->
+                <div class="absolute top-0 left-0 h-2 bg-gray-100 w-full">
+                    <div id="progress-bar" class="h-full bg-green-400 w-0 transition-all duration-500"></div>
+                </div>
+
+                <div class="mb-6 mt-4">
+                    <span id="topic-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-500 uppercase tracking-wider">TEMA</span>
+                </div>
+                
+                <!-- El problema matemático -->
+                <div id="problem-container" class="mb-8 min-h-[120px] flex items-center justify-center">
+                    <h2 id="question-text" class="text-3xl md:text-5xl font-bold text-slate-800">
+                        <!-- Math goes here -->
+                    </h2>
+                </div>
+
+                <!-- Opciones de respuesta -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Buttons generated by JS -->
+                </div>
+
+                <!-- Feedback (Oculto por defecto) -->
+                <div id="feedback-area" class="hidden mt-6 bg-blue-50 p-4 rounded-xl text-left border-l-4 border-blue-400">
+                    <h4 class="font-bold text-blue-800 flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5"></i> Explicación:
+                    </h4>
+                    <p id="explanation-text" class="text-slate-700 mt-1 text-sm leading-relaxed"></p>
+                    <button onclick="nextQuestion()" class="mt-4 w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">
+                        ¡Siguiente Desafío!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: LABORATORIO NOTACIÓN CIENTÍFICA (Especial interactivo) -->
+        <div id="view-lab" class="hidden fade-in relative">
+            <button onclick="goHome()" class="absolute -top-10 left-0 text-white/80 hover:text-white flex items-center gap-1 text-sm font-medium">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver
+            </button>
+
+            <div class="bg-white rounded-3xl p-6 shadow-2xl">
+                <div class="text-center mb-6">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-600 uppercase">LABORATORIO</span>
+                    <h2 class="text-xl font-bold text-gray-800 mt-2">Transforma a Científica</h2>
+                    <p class="text-gray-500 text-sm">Mueve la coma hasta que quede <b>una sola cifra</b> distinta de cero a la izquierda.</p>
+                </div>
+
+                <!-- Visualization Area -->
+                <div class="bg-slate-900 rounded-xl p-8 mb-6 flex flex-col items-center justify-center text-white relative overflow-hidden">
+                    <div class="text-gray-400 text-xs absolute top-2 right-4 font-mono">MODO: EDICIÓN</div>
+                    
+                    <!-- The Number Display -->
+                    <div class="text-3xl md:text-5xl font-mono tracking-wider flex items-end gap-2 flex-wrap justify-center" id="lab-display">
+                        <span id="lab-mantissa" class="text-yellow-400 transition-all">0.0045</span>
+                        <span class="text-gray-500">x</span>
+                        <span class="text-blue-300">10<sup id="lab-exponent" class="text-xl">0</sup></span>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div id="lab-controls" class="grid grid-cols-2 gap-4 mb-6">
+                    <button onclick="moveDecimal('left')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-4 rounded-xl flex flex-col items-center gap-1 active:scale-95 transition">
+                        <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        <span class="text-xs">Mover Izquierda (+Exp)</span>
+                    </button>
+                    <button onclick="moveDecimal('right')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-4 rounded-xl flex flex-col items-center gap-1 active:scale-95 transition">
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                        <span class="text-xs">Mover Derecha (-Exp)</span>
+                    </button>
+                </div>
+
+                <!-- Submit -->
+                <button onclick="checkLabAnswer()" id="lab-submit-btn" class="w-full bg-purple-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-200 hover:bg-purple-700 transition transform hover:-translate-y-1">
+                    ¡Comprobar!
+                </button>
+
+                 <!-- Feedback Lab -->
+                 <div id="lab-feedback" class="hidden mt-6 bg-purple-50 p-4 rounded-xl text-left border-l-4 border-purple-400">
+                    <h4 id="lab-feedback-title" class="font-bold text-purple-800"></h4>
+                    <p id="lab-feedback-text" class="text-slate-700 mt-1 text-sm"></p>
+                    <button onclick="initLabLevel()" class="mt-4 w-full bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700 transition">
+                        Siguiente Número
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SCRIPTS LOGIC -->
+    <script>
+        // --- STATE MANAGEMENT ---
+        let currentTopic = '';
+        let streak = 0;
+        let currentProblem = null;
+        let labState = { original: 0, currentMantissa: 0, currentExp: 0 };
+
+        // Para evitar repetidos inmediatos
+        let lastProblemKey = {
+            potencias: null,
+            raices: null
+        };
+        
+        // Motivational phrases
+        const praises = ["¡Eres una crack, Ainoa!", "¡Brutal!", "¡Así se hace!", "¡Imparable!", "¡Qué pro!", "¡Matemáticas dominadas!"];
+        const encouragements = ["Casi casi...", "Repasemos el truco.", "No pasa nada, el siguiente sale.", "Mira la explicación."];
+
+        // --- Renderizado de LaTeX con MathJax ---
+        function renderMath() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        // --- NAVIGATION ---
+        function goHome() {
+            document.getElementById('view-menu').classList.remove('hidden');
+            document.getElementById('view-game').classList.add('hidden');
+            document.getElementById('view-lab').classList.add('hidden');
+            updateStreakDisplay();
+            renderMath();
+        }
+
+        function startGame(topic) {
+            currentTopic = topic;
+            document.getElementById('view-menu').classList.add('hidden');
+            
+            if (topic === 'cientifica') {
+                document.getElementById('view-lab').classList.remove('hidden');
+                initLabLevel();
+            } else {
+                document.getElementById('view-game').classList.remove('hidden');
+                // Set color theme based on topic
+                const badge = document.getElementById('topic-badge');
+                if(topic === 'potencias') {
+                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-600 uppercase tracking-wider";
+                    badge.innerText = "POTENCIAS & EXPONENTES";
+                } else {
+                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-pink-100 text-pink-600 uppercase tracking-wider";
+                    badge.innerText = "RAÍCES & RADICALES";
+                }
+                nextQuestion();
+            }
+            lucide.createIcons();
+            renderMath();
+        }
+
+        function updateStreakDisplay() {
+            document.getElementById('streak-display').innerText = `Racha: ${streak}`;
+        }
+
+        // --- CONFETTI EFFECT ---
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const particles = [];
+            const particleCount = 100;
+            const colors = ['#FCD34D', '#F472B6', '#60A5FA', '#34D399'];
+
+            for(let i=0; i<particleCount; i++){
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 15,
+                    vy: (Math.random() - 0.5) * 15,
+                    life: 100,
+                    color: colors[Math.floor(Math.random()*colors.length)],
+                    size: Math.random() * 5 + 2
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                let active = false;
+                particles.forEach(p => {
+                    if(p.life > 0) {
+                        active = true;
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.5; // gravity
+                        p.life--;
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                });
+                if(active) requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // --- MATH GENERATORS ---
+
+        function generateProblem() {
+            // Reset UI
+            document.getElementById('feedback-area').classList.add('hidden');
+            document.getElementById('options-container').classList.remove('pointer-events-none', 'opacity-50');
+            document.getElementById('options-container').innerHTML = '';
+
+            let problem = {};
+            let key = null;
+            let attempts = 0;
+
+            if (currentTopic === 'potencias') {
+                const types = ['negative_simple', 'fraction_negative', 'mult_same_base', 'div_same_base'];
+
+                do {
+                    attempts++;
+                    problem = {};
+
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    const base = Math.floor(Math.random() * 8) + 2; // 2 to 9
+                    const exp1 = Math.floor(Math.random() * 4) + 1; // 1 to 5
+                    const exp2 = Math.floor(Math.random() * 4) + 1;
+
+                    if (type === 'negative_simple') {
+                        // e.g., 5^-2
+                        key = `neg_${base}_${exp1}`;
+                        const denom = Math.pow(base, exp1);
+                        problem.questionHTML = `\\(${base}^{-${exp1}}\\)`;
+                        problem.correct = `\\(\\dfrac{1}{${denom}}\\)`;
+                        problem.distractors = [
+                            `\\(-${denom}\\)`,                // error: resultado negativo
+                            `\\(${base * -exp1}\\)`,          // error: base*exponente
+                            `\\(\\dfrac{1}{${base * exp1}}\\)`// error: multiplica base*exponente en el denominador
+                        ];
+                        problem.explanation = `Recuerda: $a^{-n} = \\dfrac{1}{a^n}$. El signo negativo en el exponente solo indica que la potencia pasa al denominador; el resultado sigue siendo positivo.`;
+
+                    } else if (type === 'fraction_negative') {
+                        // (1/3)^-2
+                        key = `fracneg_${base}_${exp1}`;
+                        const val = Math.pow(base, exp1);
+                        problem.questionHTML = `\\(\\left(\\dfrac{1}{${base}}\\right)^{-${exp1}}\\)`;
+                        problem.correct = `\\(${val}\\)`;
+                        problem.distractors = [
+                            `\\(\\dfrac{1}{${val}}\\)`,
+                            `\\(-${val}\\)`,
+                            `\\(${base * exp1}\\)`
+                        ];
+                        problem.explanation = `Si tienes una fracción elevada a un exponente negativo, la inviertes y el exponente pasa a ser positivo: $\\left(\\dfrac{1}{${base}}\\right)^{-${exp1}} = ${base}^{${exp1}}$.`;
+
+                    } else if (type === 'mult_same_base') {
+                        // 2^3 * 2^-5
+                        const e1 = Math.floor(Math.random() * 5) + 1;
+                        const e2 = -(Math.floor(Math.random() * 5) + 2); // negativo
+                        const sum = e1 + e2;
+                        key = `mult_${base}_${e1}_${e2}`;
+
+                        problem.questionHTML = `\\(${base}^{${e1}}\\cdot ${base}^{${e2}}\\)`;
+                        
+                        if (sum < 0) {
+                            problem.correct = `\\(\\dfrac{1}{${base}^{${Math.abs(sum)}}}\\)`;
+                            problem.distractors = [
+                                `\\(${base}^{${e1 * e2}}\\)`,
+                                `\\(${base}^{${Math.abs(e1 - e2)}}\\)`,
+                                `\\(\\dfrac{1}{${base}^{${Math.abs(sum)+1}}}\\)`
+                            ];
+                        } else {
+                            problem.correct = `\\(${base}^{${sum}}\\)`;
+                            problem.distractors = [
+                                `\\(${base}^{${e1 * e2}}\\)`,
+                                `\\(${base}^{${e1 - e2}}\\)`,
+                                `\\(${base}^{-1}\\)`
+                            ];
+                        }
+                        problem.explanation = `Al multiplicar potencias de la misma base, se **sumar** los exponentes: $${base}^{${e1}}\\cdot${base}^{${e2}} = ${base}^{${e1}+(${e2})} = ${base}^{${sum}}$.`;
+
+                    } else {
+                        // División: 5^2 / 5^4
+                        const e1 = Math.floor(Math.random() * 4) + 1;
+                        const e2 = e1 + Math.floor(Math.random() * 3) + 1; // e2 > e1
+                        const diff = e1 - e2;
+                        key = `div_${base}_${e1}_${e2}`;
+
+                        problem.questionHTML = `\\(\\dfrac{${base}^{${e1}}}{${base}^{${e2}}}\\)`;
+                        problem.correct = `\\(\\dfrac{1}{${base}^{${Math.abs(diff)}}}\\)`;
+                        problem.distractors = [
+                            `\\(${base}^{${-diff}}\\)`,          // se equivocan de signo
+                            `\\(${base}^{${e1 + e2}}\\)`,       // suman en vez de restar
+                            `\\(-${base}\\)`                    // respuesta aleatoria
+                        ];
+                        problem.explanation = `Al dividir potencias de la misma base, **restamos** exponentes: $${base}^{${e1}} : ${base}^{${e2}} = ${base}^{${e1}-${e2}} = ${base}^{${diff}}$. Como el exponente es negativo, la potencia pasa al denominador: $${base}^{${diff}} = \\dfrac{1}{${base}^{${Math.abs(diff)}}}$.`;
+                    }
+
+                } while (key === lastProblemKey.potencias && attempts < 20);
+
+                lastProblemKey.potencias = key;
+
+            } else if (currentTopic === 'raices') {
+                const types = ['sqrt_decimal', 'cube_root', 'fractional_exp'];
+
+                do {
+                    attempts++;
+                    problem = {};
+
+                    const type = types[Math.floor(Math.random() * types.length)];
+
+                    if (type === 'sqrt_decimal') {
+                        // sqrt(0.04), sqrt(0.36), etc.
+                        const roots = [2, 3, 4, 5, 6, 7, 8, 9];
+                        const r = roots[Math.floor(Math.random()*roots.length)];
+                        const num = r*r;
+                        const decimalStr = num < 10 ? `0.0${num}` : `0.${num}`;
+                        const res = r / 10;
+                        key = `sqrtdec_${decimalStr}`;
+
+                        problem.questionHTML = `\\(\\sqrt{${decimalStr}}\\)`;
+                        problem.correct = `\\(${res}\\)`;
+                        problem.distractors = [
+                            `\\(${(res/10)}\\)`,
+                            `\\(${r}\\)`,
+                            `\\(${num/10}\\)`
+                        ];
+                        problem.explanation = `Escribe $${decimalStr}$ como $${num}\\cdot 10^{-2}$. Entonces
+                        \\[
+                        \\sqrt{${decimalStr}} = \\sqrt{${num}\\cdot 10^{-2}} = \\sqrt{${num}}\\cdot\\sqrt{10^{-2}} = ${r}\\cdot 10^{-1} = ${res}.
+                        \\]`;
+
+                    } else if (type === 'cube_root') {
+                        // raíz cúbica de -8, 27, etc.
+                        const base = Math.floor(Math.random() * 3) + 2; // 2,3,4
+                        const isNeg = Math.random() > 0.5;
+                        const val = Math.pow(base, 3) * (isNeg ? -1 : 1);
+                        key = `cuberoot_${val}`;
+
+                        problem.questionHTML = `\\(\\sqrt[3]{${val}}\\)`;
+                        problem.correct = `\\(${isNeg ? '-' : ''}${base}\\)`;
+                        problem.distractors = [
+                            `\\(${isNeg ? base : -base}\\)`,
+                            `\\(${base*base}\\)`,
+                            `\\(\\text{No existe}\\)`
+                        ];
+                        problem.explanation = `La raíz cúbica es la operación inversa de elevar al cubo: $${base}^3 = ${Math.abs(val)}$. 
+                        Como el índice es impar, si el radicando es negativo, el resultado también lo es.`;
+
+                    } else {
+                        // raíz enésima de x^m: sqrt[n](x^m)
+                        const idx = Math.floor(Math.random() * 3) + 3; // 3,4,5
+                        const mult = Math.floor(Math.random() * 3) + 1;
+                        const pow = idx * mult; // divisible exacto
+                        key = `fracexp_${idx}_${pow}`;
+
+                        if (idx === 3) {
+                            problem.questionHTML = `\\(\\sqrt[3]{x^{${pow}}}\\)`;
+                        } else {
+                            problem.questionHTML = `\\(\\sqrt[${idx}]{x^{${pow}}}\\)`;
+                        }
+
+                        problem.correct = `\\(x^{${mult}}\\)`;
+                        problem.distractors = [
+                            `\\(x^{${pow+idx}}\\)`,
+                            `\\(x^{${pow-idx}}\\)`,
+                            `\\(x^{${pow*idx}}\\)`
+                        ];
+                        problem.explanation = `Usamos la propiedad $\\sqrt[n]{a^m} = a^{m/n}$. Aquí
+                        \\[
+                        \\sqrt[${idx}]{x^{${pow}}} = x^{${pow}/${idx}} = x^{${mult}}.
+                        \\]`;
+                    }
+
+                } while (key === lastProblemKey.raices && attempts < 20);
+
+                lastProblemKey.raices = key;
+            }
+
+            currentProblem = problem;
+            renderGame(problem);
+        }
+
+        function renderGame(problem) {
+            document.getElementById('question-text').innerHTML = problem.questionHTML;
+            
+            // Mezclar correcta y distractores
+            let answers = [...problem.distractors, problem.correct];
+            answers.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options-container');
+            answers.forEach(ans => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border-2 border-slate-200 shadow-md hover:border-blue-400 hover:shadow-lg rounded-xl py-6 px-4 text-xl md:text-2xl font-bold text-slate-700 transition transform hover:-translate-y-1 flex justify-center items-center text-center";
+                btn.innerHTML = ans;
+                btn.onclick = () => checkAnswer(ans, btn);
+                container.appendChild(btn);
+            });
+
+            renderMath();
+        }
+
+        function checkAnswer(selected, btnElement) {
+            const container = document.getElementById('options-container');
+            // Disable all buttons
+            Array.from(container.children).forEach(b => {
+                b.disabled = true;
+                if(b.innerHTML !== currentProblem.correct) b.classList.add('opacity-50');
+            });
+
+            const isCorrect = selected === currentProblem.correct;
+            const feedbackArea = document.getElementById('feedback-area');
+            const explanationText = document.getElementById('explanation-text');
+            const feedbackTitle = feedbackArea.querySelector('h4');
+
+            feedbackArea.classList.remove('hidden');
+            feedbackArea.classList.add('bounce-short');
+
+            if (isCorrect) {
+                streak++;
+                btnElement.classList.remove('border-slate-200');
+                btnElement.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                feedbackTitle.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i> ${praises[Math.floor(Math.random()*praises.length)]}`;
+                feedbackArea.className = "mt-6 bg-green-50 p-4 rounded-xl text-left border-l-4 border-green-500 fade-in";
+                triggerConfetti();
+            } else {
+                streak = 0;
+                btnElement.classList.remove('border-slate-200');
+                btnElement.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                
+                // Resaltar la correcta
+                Array.from(container.children).forEach(b => {
+                    if(b.innerHTML === currentProblem.correct) {
+                        b.classList.remove('opacity-50', 'border-slate-200');
+                        b.classList.add('border-green-500', 'ring-2', 'ring-green-200');
+                    }
+                });
+
+                feedbackTitle.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 text-orange-500"></i> ${encouragements[Math.floor(Math.random()*encouragements.length)]}`;
+                feedbackArea.className = "mt-6 bg-orange-50 p-4 rounded-xl text-left border-l-4 border-orange-400 fade-in";
+            }
+
+            updateStreakDisplay();
+            explanationText.innerHTML = currentProblem.explanation;
+            lucide.createIcons();
+            renderMath();
+        }
+
+        function nextQuestion() {
+            generateProblem();
+        }
+
+        // --- SCIENTIFIC NOTATION LAB LOGIC ---
+
+        function initLabLevel() {
+            // Generar número aleatorio feo (muy grande o muy pequeño)
+            const power = Math.floor(Math.random() * 8) - 4; // -4 to 3 (no se usa directo pero lo dejo)
+            let base = (Math.random() * 9 + 1).toFixed(Math.floor(Math.random()*3)+1); // 1.23 a 9.99
+            
+            // Decide si es número "pequeño" o "grande"
+            const isSmall = Math.random() > 0.5;
+            
+            let displayNum; 
+
+            if (isSmall) {
+                // tipo 0.0034
+                let shifts = Math.floor(Math.random() * 4) + 1;
+                displayNum = parseFloat(base);
+                for(let i=0; i<shifts; i++) displayNum /= 10;
+                displayNum = parseFloat(displayNum.toFixed(8));
+            } else {
+                // tipo 3450
+                let shifts = Math.floor(Math.random() * 3) + 1;
+                displayNum = parseFloat(base);
+                for(let i=0; i<shifts; i++) displayNum *= 10;
+            }
+
+            labState.original = displayNum;
+            labState.currentMantissa = displayNum;
+            labState.currentExp = 0;
+
+            updateLabDisplay();
+            
+            // Reset UI
+            document.getElementById('lab-feedback').classList.add('hidden');
+            document.getElementById('lab-submit-btn').classList.remove('hidden');
+            document.getElementById('lab-controls').classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        function updateLabDisplay() {
+            let m = labState.currentMantissa;
+            let mStr = m.toString();
+            if (mStr.length > 10) mStr = m.toPrecision(8).replace(/\.?0+$/,""); 
+
+            document.getElementById('lab-mantissa').innerText = mStr;
+            document.getElementById('lab-exponent').innerText = labState.currentExp;
+        }
+
+        function moveDecimal(direction) {
+            if (direction === 'right') {
+                // Mover coma a la derecha -> mantisa más grande, exponente más pequeño
+                labState.currentMantissa *= 10;
+                labState.currentExp -= 1;
+            } else {
+                // Mover coma a la izquierda -> mantisa más pequeña, exponente más grande
+                labState.currentMantissa /= 10;
+                labState.currentExp += 1;
+            }
+            updateLabDisplay();
+        }
+
+        function checkLabAnswer() {
+            const m = Math.abs(labState.currentMantissa);
+            const isValid = m >= 1 && m < 10;
+            
+            const feedbackTitle = document.getElementById('lab-feedback-title');
+            const feedbackText = document.getElementById('lab-feedback-text');
+            const area = document.getElementById('lab-feedback');
+
+            area.classList.remove('hidden');
+            
+            if (isValid) {
+                streak++;
+                triggerConfetti();
+                feedbackTitle.innerHTML = "¡Perfecto! Has encontrado la notación científica.";
+                feedbackTitle.className = "font-bold text-green-700";
+                feedbackText.innerHTML = `Has dejado una sola cifra (distinta de cero) a la izquierda de la coma. <br> <b>${labState.currentMantissa} · 10<sup>${labState.currentExp}</sup></b> es correcto.`;
+                area.className = "mt-6 bg-green-50 p-4 rounded-xl text-left border-l-4 border-green-500 fade-in";
+                
+                document.getElementById('lab-submit-btn').classList.add('hidden');
+                document.getElementById('lab-controls').classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                streak = 0;
+                feedbackTitle.innerHTML = "Aún no está listo...";
+                feedbackTitle.className = "font-bold text-orange-700";
+                
+                if (m < 1) {
+                    feedbackText.innerText = "El número es menor que 1. ¡Mueve la coma a la derecha!";
+                } else if (m >= 10) {
+                    feedbackText.innerText = "El número es mayor (o igual) a 10. ¡Mueve la coma a la izquierda!";
+                }
+                
+                area.className = "mt-6 bg-orange-50 p-4 rounded-xl text-left border-l-4 border-orange-500 fade-in";
+            }
+            updateStreakDisplay();
+        }
+
+        // Init icons and math on load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderMath();
+        });
+    </script>
+</body>
+</html>
